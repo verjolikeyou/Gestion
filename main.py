@@ -22,7 +22,7 @@ app.config["SECRET_KEY"] = "verjo-result-access-local-2026"
 
 BASE_DIR = Path(__file__).resolve().parent
 
-SITE_URL = "https://verjolikeyou.github.io/Tanjona/"
+SITE_URL = "https://gestion-9o4o.onrender.com/"
 GOOGLE_VERIFICATION_FILE = "google6de0069661b79218.html"
 GOOGLE_VERIFICATION_TOKEN = "google6de0069661b79218"
 GOOGLE_VERIFICATION_CONTENT = "google-site-verification: google6de0069661b79218.html"
