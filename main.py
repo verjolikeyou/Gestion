@@ -22,7 +22,7 @@ app.config["SECRET_KEY"] = "verjo-result-access-local-2026"
 
 BASE_DIR = Path(__file__).resolve().parent
 
-SITE_URL = "https://gestion-9o4o.onrender.com/"
+SITE_URL = "https://verjolikeyou.github.io/Gestion/"
 GOOGLE_VERIFICATION_FILE = "google6de0069661b79218.html"
 GOOGLE_VERIFICATION_TOKEN = "google6de0069661b79218"
 GOOGLE_VERIFICATION_CONTENT = "google-site-verification: google6de0069661b79218.html"
@@ -31,11 +31,119 @@ SITEMAP_XML = f'''<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>{SITE_URL}</loc>
-    <lastmod>2026-11-21</lastmod>
+    <lastmod>2026-11-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
 </urlset>
+'''
+
+SW_JS_FALLBACK = r'''const CACHE_NAME = 'gestion-ankatso-2026-v1';
+
+const PRECACHE_ASSETS = [
+  './',
+  './index.html',
+  './gestion.jpg',
+  './google6de0069661b79218.html',
+  './sitemap.xml',
+  './robots.txt',
+];
+
+async function cacheAssetSafely(cache, assetUrl) {
+  try {
+    const request = new Request(assetUrl, { cache: 'reload' });
+    const response = await fetch(request);
+    if (response && response.ok && response.type !== 'opaque') {
+      await cache.put(request, response.clone());
+    }
+  } catch {
+    // Asset optionnel absent : on ignore sans bloquer l'installation
+  }
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.allSettled(
+          PRECACHE_ASSETS.map((assetUrl) => cacheAssetSafely(cache, assetUrl))
+        )
+      )
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((cacheNames) =>
+        Promise.all(
+          cacheNames
+            .filter((name) => name !== CACHE_NAME)
+            .map((name) => caches.delete(name))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+
+  if (request.method !== 'GET') {
+    return;
+  }
+
+  const requestUrl = new URL(request.url);
+  if (requestUrl.origin !== self.location.origin) {
+    return;
+  }
+
+  if (requestUrl.pathname.endsWith('/sw.js')) {
+    return;
+  }
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          }
+          return networkResponse;
+        })
+        .catch(async () => {
+          const cache = await caches.open(CACHE_NAME);
+          return (
+            (await cache.match(request)) ||
+            (await cache.match('./index.html')) ||
+            (await cache.match('./'))
+          );
+        })
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      return fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('./index.html'));
+    })
+  );
+});
 '''
 
 
@@ -542,6 +650,19 @@ PAGE = r'''<!doctype html>
             }
         }
 
+        if (
+            "serviceWorker" in navigator &&
+            (location.protocol === "https:" ||
+             location.hostname === "localhost" ||
+             location.hostname === "127.0.0.1")
+        ) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker
+                    .register("./sw.js", { scope: "./" })
+                    .catch(() => {});
+            });
+        }
+
     </script>
 
 </head>
@@ -635,7 +756,7 @@ PAGE = r'''<!doctype html>
     <form
         class="search-form"
         method="post"
-        action="{{ url_for('index') }}">
+        action="{{ request.path }}">
 
         <div class="field">
 
@@ -796,6 +917,9 @@ PAGE = r'''<!doctype html>
 
 # ROUTE DU LOGO
 @app.route("/logo")
+@app.route("/Gestion/logo")
+@app.route("/gestion.jpg")
+@app.route("/Gestion/gestion.jpg")
 def logo():
 
     return send_from_directory(
@@ -804,8 +928,29 @@ def logo():
     )
 
 
+# SERVICE WORKER
+@app.route("/sw.js")
+@app.route("/Gestion/sw.js")
+def service_worker():
+
+    sw_path = BASE_DIR / "sw.js"
+
+    if sw_path.is_file():
+        return send_from_directory(
+            str(BASE_DIR),
+            "sw.js",
+            mimetype="application/javascript; charset=utf-8"
+        )
+
+    return Response(
+        SW_JS_FALLBACK,
+        mimetype="application/javascript; charset=utf-8"
+    )
+
+
 # VERIFICATION GOOGLE SEARCH CONSOLE (FICHIER HTML)
 @app.route(f"/{GOOGLE_VERIFICATION_FILE}")
+@app.route(f"/Gestion/{GOOGLE_VERIFICATION_FILE}")
 @app.route(f"/Tanjona/{GOOGLE_VERIFICATION_FILE}")
 def google_verification():
 
@@ -826,6 +971,7 @@ def google_verification():
 
 # SITEMAP XML
 @app.route("/sitemap.xml")
+@app.route("/Gestion/sitemap.xml")
 @app.route("/Tanjona/sitemap.xml")
 def sitemap():
 
@@ -846,6 +992,7 @@ def sitemap():
 
 # ROBOTS.TXT
 @app.route("/robots.txt")
+@app.route("/Gestion/robots.txt")
 def robots():
 
     robots_txt = (
@@ -862,6 +1009,8 @@ def robots():
 
 # PAGE PRINCIPALE
 @app.route("/", methods=["GET", "POST"])
+@app.route("/Gestion", methods=["GET", "POST"])
+@app.route("/Gestion/", methods=["GET", "POST"])
 def index():
 
     # Conservation des champs du formulaire.
