@@ -51,12 +51,15 @@
 
         body {
             margin: 0;
+            padding: 16px;
             padding: clamp(10px, 2.5vw, 22px);
+            padding-bottom: 18px;
             padding-bottom: max(18px, env(safe-area-inset-bottom));
             width: 100%;
             min-height: 100vh;
             overflow-x: hidden;
             background: #f8fafc;
+            color: #0f172a;
             color: var(--ink);
             font-family: Arial, Helvetica, sans-serif;
         }
@@ -67,7 +70,7 @@
             margin: 0 auto;
         }
 
-        /* BOUTON AGRANDIR */
+        /* BOUTON AGRANDIR & INSTALLER */
 
         .topbar {
             display: flex;
@@ -75,6 +78,26 @@
             align-items: center;
             min-height: 30px;
             margin-bottom: 7px;
+        }
+
+        .install-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            min-height: 34px;
+            margin-right: 8px;
+            padding: 6px 12px;
+            border: 1px solid #053c29;
+            border-radius: 7px;
+            background: #053c29;
+            color: #fbd273;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .install-btn.is-visible {
+            display: inline-flex;
         }
 
         .expand {
@@ -97,15 +120,16 @@
         .header {
             display: flex;
             align-items: center;
-            gap: 12px;
             width: 100%;
             min-width: 0;
+            padding: 16px;
             padding: clamp(12px, 2.5vw, 22px);
             border-radius: 10px;
+            background: #2563eb;
             background: linear-gradient(
                 100deg,
-                var(--blue),
-                var(--blue2)
+                #2563eb,
+                #1d4ed8
             );
             color: white;
         }
@@ -114,14 +138,20 @@
             flex: 1;
             min-width: 0;
             margin: 0;
+            font-size: 20px;
             font-size: clamp(17px, 2.4vw, 25px);
             line-height: 1.3;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
             overflow-wrap: anywhere;
         }
 
         .logo {
+            width: 72px;
+            height: 60px;
             width: clamp(48px, 10vw, 100px);
             height: clamp(42px, 8vw, 80px);
+            margin-left: 12px;
             flex: 0 0 auto;
             object-fit: contain;
             border: 1px solid #cbd5e1;
@@ -133,10 +163,13 @@
 
         .intro {
             margin-top: 14px;
+            padding: 16px;
             padding: clamp(12px, 2.5vw, 20px);
             border: 1px solid #cbd5e1;
             border-radius: 9px;
             background: white;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
             overflow-wrap: anywhere;
         }
 
@@ -151,12 +184,14 @@
 
         .intro h2 {
             margin: 12px 0 6px;
+            font-size: 20px;
             font-size: clamp(18px, 2.2vw, 23px);
             line-height: 1.3;
         }
 
         .intro p {
             margin: 0 0 10px;
+            color: #475569;
             color: var(--muted);
             line-height: 1.5;
         }
@@ -173,6 +208,7 @@
         }
 
         .intro li strong {
+            color: #2563eb;
             color: var(--blue);
         }
 
@@ -184,7 +220,7 @@
                 minmax(160px, 1fr)
                 minmax(180px, 2fr)
                 minmax(180px, 2fr);
-
+            grid-gap: 10px;
             gap: 10px;
             margin-top: 16px;
         }
@@ -193,10 +229,10 @@
             min-width: 0;
             display: flex;
             flex-direction: column;
-            gap: 5px;
         }
 
         .field label {
+            margin-bottom: 5px;
             font-weight: 600;
             font-size: 14px;
             color: #334155;
@@ -217,7 +253,7 @@
 
         input:focus, select:focus {
             outline: 3px solid #bfdbfe;
-            border-color: var(--blue);
+            border-color: #2563eb;
         }
 
         .matricule {
@@ -232,6 +268,7 @@
             border-radius: 7px;
             background: #dc2626;
             color: white;
+            font-size: 18px;
             font-size: clamp(17px, 2vw, 21px);
             font-weight: bold;
             cursor: pointer;
@@ -246,9 +283,11 @@
 
         .results {
             margin-top: 18px;
+            padding: 16px;
             padding: clamp(12px, 3vw, 24px);
 
             width: 100%;
+            min-height: 280px;
             min-height: clamp(250px, 38vh, 380px);
 
             display: flex;
@@ -259,6 +298,7 @@
             border: 2px solid #334155;
             border-radius: 12px;
 
+            background: #e2e8f0;
             background: linear-gradient(
                 145deg,
                 #f1f5f9,
@@ -275,6 +315,7 @@
             max-width: 700px;
 
             margin: auto;
+            padding: 24px;
             padding: clamp(20px, 4vw, 36px);
 
             border: 1px solid #dbeafe;
@@ -320,6 +361,7 @@
 
             color: #64748b;
 
+            font-size: 12px;
             font-size: clamp(11px, 2vw, 13px);
             font-weight: 800;
             letter-spacing: 0.22em;
@@ -335,6 +377,7 @@
 
             font-family: Georgia, "Times New Roman", serif;
 
+            font-size: 32px;
             font-size: clamp(25px, 5vw, 43px);
 
             font-weight: 700;
@@ -342,6 +385,8 @@
 
             letter-spacing: 0.01em;
 
+            word-wrap: break-word;
+            overflow-wrap: break-word;
             overflow-wrap: anywhere;
         }
 
@@ -361,6 +406,7 @@
 
             border-radius: 10px;
 
+            background: #2563eb;
             background: linear-gradient(
                 90deg,
                 #93c5fd,
@@ -375,9 +421,12 @@
 
             color: #475569;
 
+            font-size: 15px;
             font-size: clamp(14px, 2.2vw, 17px);
             line-height: 1.7;
 
+            word-wrap: break-word;
+            overflow-wrap: break-word;
             overflow-wrap: anywhere;
         }
 
@@ -393,30 +442,13 @@
             text-transform: uppercase;
         }
 
-        .site-footer {
-            margin-top: 16px;
-            padding: 10px 4px 4px;
-            text-align: center;
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        .site-footer a {
-            color: var(--blue);
-            font-weight: 600;
-            text-decoration: none;
-        }
-
-        .site-footer a:hover {
-            text-decoration: underline;
-        }
-
-        /* RESPONSIVE ANDROID */
+        /* RESPONSIVE ANDROID (TOUTES VERSIONS) */
 
         @media (max-width: 650px) {
 
             body {
                 padding: 10px;
+                padding-bottom: 16px;
                 padding-bottom: max(
                     16px,
                     env(safe-area-inset-bottom)
@@ -424,16 +456,21 @@
             }
 
             .header {
-                gap: 8px;
                 padding: 12px;
             }
 
             .header h1 {
+                font-size: 18px;
                 font-size: clamp(16px, 4.5vw, 20px);
+            }
+
+            .logo {
+                margin-left: 8px;
             }
 
             .search-form {
                 grid-template-columns: minmax(0, 1fr);
+                grid-gap: 9px;
                 gap: 9px;
             }
 
@@ -500,43 +537,142 @@
 
     <script>
 
+        var deferredInstallPrompt = null;
+
+        function isStandaloneMode() {
+            if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
+                return true;
+            }
+            if (window.navigator && window.navigator.standalone === true) {
+                return true;
+            }
+            if (document.referrer && document.referrer.indexOf("android-app://") === 0) {
+                return true;
+            }
+            return false;
+        }
+
         function toggleFullscreen() {
+            var docEl = document.documentElement;
+            var isFull =
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.mozFullScreenElement ||
+                document.msFullscreenElement;
 
-            if (!document.fullscreenElement) {
+            if (!isFull) {
+                var reqFn =
+                    docEl.requestFullscreen ||
+                    docEl.webkitRequestFullscreen ||
+                    docEl.mozRequestFullScreen ||
+                    docEl.msRequestFullscreen;
 
-                document.documentElement
-                    .requestFullscreen?.()
-                    .catch(() => {});
-
+                if (reqFn) {
+                    try {
+                        var promise = reqFn.call(docEl);
+                        if (promise && typeof promise.catch === "function") {
+                            promise.catch(function () {});
+                        }
+                    } catch (e) {
+                        // Ignorer si le mode plein écran n'est pas autorisé
+                    }
+                }
             } else {
+                var exitFn =
+                    document.exitFullscreen ||
+                    document.webkitExitFullscreen ||
+                    document.mozCancelFullScreen ||
+                    document.msExitFullscreen;
 
-                document.exitFullscreen?.();
-
+                if (exitFn) {
+                    try {
+                        exitFn.call(document);
+                    } catch (e) {
+                        // Ignorer
+                    }
+                }
             }
         }
 
         function handleSearch(event) {
-
-            event.preventDefault();
-
-            const resultsEl = document.querySelector(".results");
-            const cardEl = document.querySelector(".unavailable-card");
-
-            if (resultsEl) {
-                resultsEl.scrollIntoView({
-                    behavior: "smooth",
-                    block: "nearest"
-                });
+            if (event && event.preventDefault) {
+                event.preventDefault();
             }
 
-            if (cardEl) {
+            var resultsEl = document.querySelector(".results");
+            var cardEl = document.querySelector(".unavailable-card");
+
+            if (resultsEl && resultsEl.scrollIntoView) {
+                try {
+                    resultsEl.scrollIntoView({
+                        behavior: "smooth",
+                        block: "nearest"
+                    });
+                } catch (e) {
+                    resultsEl.scrollIntoView(false);
+                }
+            }
+
+            if (cardEl && cardEl.classList) {
                 cardEl.classList.add("is-highlighted");
-                setTimeout(() => {
+                setTimeout(function () {
                     cardEl.classList.remove("is-highlighted");
                 }, 700);
             }
 
             return false;
+        }
+
+        function installPwaApp() {
+            if (!deferredInstallPrompt) {
+                return;
+            }
+            try {
+                deferredInstallPrompt.prompt();
+                if (deferredInstallPrompt.userChoice) {
+                    deferredInstallPrompt.userChoice.then(function () {
+                        deferredInstallPrompt = null;
+                        var btn = document.getElementById("installBtn");
+                        if (btn) {
+                            btn.classList.remove("is-visible");
+                        }
+                    }).catch(function () {});
+                }
+            } catch (e) {
+                // Ignorer
+            }
+        }
+
+        window.addEventListener("beforeinstallprompt", function (e) {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            if (!isStandaloneMode()) {
+                var btn = document.getElementById("installBtn");
+                if (btn) {
+                    btn.classList.add("is-visible");
+                }
+            }
+        });
+
+        window.addEventListener("appinstalled", function () {
+            deferredInstallPrompt = null;
+            var btn = document.getElementById("installBtn");
+            if (btn) {
+                btn.classList.remove("is-visible");
+            }
+        });
+
+        function getRegistrationScriptUrl(reg) {
+            if (reg.active && reg.active.scriptURL) {
+                return reg.active.scriptURL;
+            }
+            if (reg.waiting && reg.waiting.scriptURL) {
+                return reg.waiting.scriptURL;
+            }
+            if (reg.installing && reg.installing.scriptURL) {
+                return reg.installing.scriptURL;
+            }
+            return "";
         }
 
         if (
@@ -545,28 +681,41 @@
              location.hostname === "localhost" ||
              location.hostname === "127.0.0.1")
         ) {
-            window.addEventListener("load", async () => {
+            window.addEventListener("load", function () {
                 try {
-                    const registrations = await navigator.serviceWorker.getRegistrations();
-                    const expectedSwUrl = new URL("./sw.js", window.location.href).href;
+                    var expectedSwUrl = new URL("./sw.js", window.location.href).href;
 
-                    await Promise.all(
-                        registrations
-                            .filter((reg) => {
-                                const activeUrl =
-                                    reg.active?.scriptURL ||
-                                    reg.waiting?.scriptURL ||
-                                    reg.installing?.scriptURL ||
-                                    "";
-                                return activeUrl && activeUrl !== expectedSwUrl && reg.scope.includes("/Gestion");
+                    if (typeof navigator.serviceWorker.getRegistrations === "function") {
+                        navigator.serviceWorker
+                            .getRegistrations()
+                            .then(function (registrations) {
+                                var removals = registrations
+                                    .filter(function (reg) {
+                                        var activeUrl = getRegistrationScriptUrl(reg);
+                                        return (
+                                            activeUrl &&
+                                            activeUrl !== expectedSwUrl &&
+                                            reg.scope &&
+                                            reg.scope.indexOf("/Gestion") !== -1
+                                        );
+                                    })
+                                    .map(function (reg) {
+                                        return reg.unregister();
+                                    });
+                                return Promise.all(removals);
                             })
-                            .map((reg) => reg.unregister())
-                    );
-
-                    await navigator.serviceWorker.register("./sw.js", {
-                        scope: "./"
-                    });
-                } catch {
+                            .then(function () {
+                                return navigator.serviceWorker.register("./sw.js", {
+                                    scope: "./"
+                                });
+                            })
+                            .catch(function () {});
+                    } else {
+                        navigator.serviceWorker
+                            .register("./sw.js", { scope: "./" })
+                            .catch(function () {});
+                    }
+                } catch (e) {
                     // Ignorer silencieusement si le Service Worker est indisponible
                 }
             });
@@ -580,9 +729,20 @@
 
 <div class="page">
 
-    <!-- AGRANDISSEMENT PC -->
+    <!-- AGRANDISSEMENT PC & INSTALLATION -->
 
     <div class="topbar">
+
+        <button
+            id="installBtn"
+            class="install-btn"
+            type="button"
+            onclick="installPwaApp()"
+            aria-label="Installer l'application">
+
+            Installer l'app
+
+        </button>
 
         <button
             class="expand"
