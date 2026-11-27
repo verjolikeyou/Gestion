@@ -23,6 +23,7 @@
     <title>Résultat test d'accès en Gestion Ankatso en 2026</title>
 
     <style>
+
         :root {
             color-scheme: light;
             --blue: #2563eb;
@@ -59,6 +60,8 @@
             margin: 0 auto;
         }
 
+        /* BOUTON AGRANDIR */
+
         .topbar {
             display: flex;
             justify-content: flex-end;
@@ -82,6 +85,8 @@
             cursor: pointer;
         }
 
+        /* EN-TETE */
+
         .header {
             display: flex;
             align-items: center;
@@ -90,7 +95,11 @@
             min-width: 0;
             padding: clamp(12px, 2.5vw, 22px);
             border-radius: 10px;
-            background: linear-gradient(100deg, var(--blue), var(--blue2));
+            background: linear-gradient(
+                100deg,
+                var(--blue),
+                var(--blue2)
+            );
             color: white;
         }
 
@@ -112,6 +121,8 @@
             border-radius: 6px;
             background: white;
         }
+
+        /* PRESENTATION */
 
         .intro {
             margin-top: 14px;
@@ -158,9 +169,15 @@
             color: var(--blue);
         }
 
+        /* FORMULAIRE */
+
         .search-form {
             display: grid;
-            grid-template-columns: minmax(160px, 1fr) minmax(180px, 2fr) minmax(180px, 2fr);
+            grid-template-columns:
+                minmax(160px, 1fr)
+                minmax(180px, 2fr)
+                minmax(180px, 2fr);
+
             gap: 10px;
             margin-top: 16px;
         }
@@ -218,43 +235,74 @@
             transform: translateY(1px);
         }
 
+        /* ZONE CENTRALE : STYLE LISTWIDGET */
+
         .results {
             margin-top: 18px;
             padding: clamp(12px, 3vw, 24px);
+
             width: 100%;
             min-height: clamp(250px, 38vh, 380px);
+
             display: flex;
             align-items: center;
             justify-content: center;
             text-align: center;
+
             border: 2px solid #334155;
             border-radius: 12px;
-            background: linear-gradient(145deg, #f1f5f9, #dbeafe);
+
+            background: linear-gradient(
+                145deg,
+                #f1f5f9,
+                #dbeafe
+            );
+
             overflow: hidden;
         }
+
+        /* CARTE DU MESSAGE */
 
         .unavailable-card {
             width: 100%;
             max-width: 700px;
+
             margin: auto;
             padding: clamp(20px, 4vw, 36px);
+
             border: 1px solid #dbeafe;
             border-radius: 18px;
+
             background: rgba(255, 255, 255, 0.97);
-            box-shadow: 0 12px 30px rgba(30, 64, 175, 0.12);
+
+            box-shadow:
+                0 12px 30px rgba(30, 64, 175, 0.12);
+
+            transition: box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        .unavailable-card.is-highlighted {
+            border-color: #2563eb;
+            box-shadow: 0 14px 34px rgba(37, 99, 235, 0.22);
         }
 
         .notice-symbol {
             width: 62px;
             height: 62px;
+
             margin: 0 auto 15px;
+
             display: flex;
             align-items: center;
             justify-content: center;
+
             border-radius: 50%;
+
             background: #eff6ff;
             border: 2px solid #bfdbfe;
+
             color: #2563eb;
+
             font-family: Georgia, serif;
             font-size: 34px;
             font-weight: bold;
@@ -262,53 +310,79 @@
 
         .notice-kicker {
             margin: 0 0 12px;
+
             color: #64748b;
+
             font-size: clamp(11px, 2vw, 13px);
             font-weight: 800;
             letter-spacing: 0.22em;
             text-transform: uppercase;
         }
 
+        /* ECRITURE PRINCIPALE */
+
         .notice-title {
             margin: 0;
+
             color: #172554;
+
             font-family: Georgia, "Times New Roman", serif;
+
             font-size: clamp(25px, 5vw, 43px);
+
             font-weight: 700;
             line-height: 1.2;
+
             letter-spacing: 0.01em;
+
             overflow-wrap: anywhere;
         }
 
         .notice-title span {
             display: block;
+
             color: #2563eb;
+
             font-style: italic;
         }
 
         .notice-line {
             width: 80px;
             height: 4px;
+
             margin: 20px auto;
+
             border-radius: 10px;
-            background: linear-gradient(90deg, #93c5fd, #2563eb);
+
+            background: linear-gradient(
+                90deg,
+                #93c5fd,
+                #2563eb
+            );
         }
 
         .notice-message {
             max-width: 530px;
+
             margin: 0 auto;
+
             color: #475569;
+
             font-size: clamp(14px, 2.2vw, 17px);
             line-height: 1.7;
+
             overflow-wrap: anywhere;
         }
 
         .notice-foot {
             margin: 20px 0 0;
+
             color: #94a3b8;
+
             font-size: 11px;
             font-weight: 700;
             letter-spacing: 0.12em;
+
             text-transform: uppercase;
         }
 
@@ -330,150 +404,394 @@
             text-decoration: underline;
         }
 
+        /* RESPONSIVE ANDROID */
+
         @media (max-width: 650px) {
+
             body {
                 padding: 10px;
-                padding-bottom: max(16px, env(safe-area-inset-bottom));
+                padding-bottom: max(
+                    16px,
+                    env(safe-area-inset-bottom)
+                );
             }
-            .header { gap: 8px; padding: 12px; }
-            .header h1 { font-size: clamp(16px, 4.5vw, 20px); }
-            .search-form { grid-template-columns: minmax(0, 1fr); gap: 9px; }
-            .field, .matricule, .submit { grid-column: 1; }
-            .field label { font-size: 14px; }
-            input, select { min-height: 50px; font-size: 16px; }
-            .intro { margin-top: 10px; padding: 13px; }
-            .intro h2 { font-size: 19px; }
-            .results { margin-top: 12px; padding: 10px; min-height: 260px; }
-            .unavailable-card { padding: 20px 14px; }
-            .notice-symbol { width: 50px; height: 50px; font-size: 27px; margin-bottom: 12px; }
-            .notice-line { margin: 15px auto; }
+
+            .header {
+                gap: 8px;
+                padding: 12px;
+            }
+
+            .header h1 {
+                font-size: clamp(16px, 4.5vw, 20px);
+            }
+
+            .search-form {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 9px;
+            }
+
+            .field,
+            .matricule,
+            .submit {
+                grid-column: 1;
+            }
+
+            .field label {
+                font-size: 14px;
+            }
+
+            input, select {
+                min-height: 50px;
+                font-size: 16px;
+            }
+
+            .intro {
+                margin-top: 10px;
+                padding: 13px;
+            }
+
+            .intro h2 {
+                font-size: 19px;
+            }
+
+            .results {
+                margin-top: 12px;
+                padding: 10px;
+                min-height: 260px;
+            }
+
+            .unavailable-card {
+                padding: 20px 14px;
+            }
+
+            .notice-symbol {
+                width: 50px;
+                height: 50px;
+                font-size: 27px;
+                margin-bottom: 12px;
+            }
+
+            .notice-line {
+                margin: 15px auto;
+            }
         }
 
         @media (min-width: 651px) and (max-width: 850px) {
-            .search-form { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-            .field:nth-child(3) { grid-column: 1 / -1; }
+
+            .search-form {
+                grid-template-columns:
+                    minmax(0, 1fr)
+                    minmax(0, 2fr);
+            }
+
+            .field:nth-child(3) {
+                grid-column: 1 / -1;
+            }
         }
+
     </style>
 
     <script>
-        // Nettoie l'ancien Service Worker "Programme en 11 eme" s'il était en cache
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function(registrations) {
-                for (let registration of registrations) {
-                    registration.unregister();
-                }
-            });
-        }
 
         function toggleFullscreen() {
+
             if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen?.().catch(() => {});
+
+                document.documentElement
+                    .requestFullscreen?.()
+                    .catch(() => {});
+
             } else {
+
                 document.exitFullscreen?.();
+
             }
         }
 
         function handleSearch(event) {
+
             event.preventDefault();
-            const resultsSection = document.querySelector('.results');
-            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            const resultsEl = document.querySelector(".results");
+            const cardEl = document.querySelector(".unavailable-card");
+
+            if (resultsEl) {
+                resultsEl.scrollIntoView({
+                    behavior: "smooth",
+                    block: "nearest"
+                });
+            }
+
+            if (cardEl) {
+                cardEl.classList.add("is-highlighted");
+                setTimeout(() => {
+                    cardEl.classList.remove("is-highlighted");
+                }, 700);
+            }
+
+            return false;
         }
+
+        if (
+            "serviceWorker" in navigator &&
+            (location.protocol === "https:" ||
+             location.hostname === "localhost" ||
+             location.hostname === "127.0.0.1")
+        ) {
+            window.addEventListener("load", async () => {
+                try {
+                    const registrations = await navigator.serviceWorker.getRegistrations();
+                    const expectedSwUrl = new URL("./sw.js", window.location.href).href;
+
+                    await Promise.all(
+                        registrations
+                            .filter((reg) => {
+                                const activeUrl =
+                                    reg.active?.scriptURL ||
+                                    reg.waiting?.scriptURL ||
+                                    reg.installing?.scriptURL ||
+                                    "";
+                                return activeUrl && activeUrl !== expectedSwUrl && reg.scope.includes("/Gestion");
+                            })
+                            .map((reg) => reg.unregister())
+                    );
+
+                    await navigator.serviceWorker.register("./sw.js", {
+                        scope: "./"
+                    });
+                } catch {
+                    // Ignorer silencieusement si le Service Worker est indisponible
+                }
+            });
+        }
+
     </script>
-</head>
+
+<script src="/_aistudio-iframe.js?v=29045eb3"></script></head>
 
 <body>
 
 <div class="page">
 
+    <!-- AGRANDISSEMENT PC -->
+
     <div class="topbar">
+
         <button
             class="expand"
             type="button"
             onclick="toggleFullscreen()"
             aria-label="Agrandir ou restaurer"
             title="Agrandir / restaurer">
+
             ⛶
+
         </button>
+
     </div>
 
+
+    <!-- EN-TETE -->
+
     <header class="header">
-        <h1>Résultat test d'accès en Gestion Ankatso en 2026</h1>
+
+        <h1>
+            Résultat test d'accès en Gestion Ankatso en 2026
+        </h1>
+
         <img
             class="logo"
-            src="gestion.jpg"
+            src="./gestion.jpg"
             alt="Logo Gestion"
             onerror="this.style.display='none'">
+
     </header>
 
+
+    <!-- PRESENTATION -->
+
     <section class="intro">
-        <span class="session">SESSION 2026</span>
-        <h2>Test d'Accès en 1ère Année — Gestion</h2>
+
+        <span class="session">
+            SESSION 2026
+        </span>
+
+        <h2>
+            Test d'Accès en 1ère Année — Gestion
+        </h2>
+
         <p>
             L'épreuve d'accès en première année de gestion
             vise à évaluer les acquis fondamentaux et les
             capacités d'analyse des candidats à travers
             deux épreuves d'évaluation.
         </p>
-        <h3>Matières évaluées :</h3>
+
+        <h3>
+            Matières évaluées :
+        </h3>
+
         <ul>
+
             <li>
                 <strong>Culture Générale :</strong>
                 Évaluation de la réflexion globale,
                 de la logique et de l'ouverture sur le monde.
             </li>
+
             <li>
                 <strong>Connaissances sur l'Entreprise :</strong>
                 Évaluation des notions de base sur le
                 fonctionnement et le monde des affaires.
             </li>
+
         </ul>
+
     </section>
 
-    <form class="search-form" onsubmit="handleSearch(event)">
+
+    <!-- FORMULAIRE CONSERVE -->
+
+    <form
+        class="search-form"
+        onsubmit="return handleSearch(event)">
+
         <div class="field">
-            <label for="centre">Centre</label>
+
+            <label for="centre">
+                Centre
+            </label>
+
             <select id="centre" name="centre">
-                <option value="Sélectionner le centre" selected>Sélectionner le centre</option>
-                <option value="Ankatso">Ankatso</option>
+
+                <option value="Sélectionner le centre" selected>
+
+                    Sélectionner le centre
+
+                </option>
+
+                <option value="Ankatso">
+
+                    Ankatso
+
+                </option>
+
             </select>
+
         </div>
 
-        <div class="field">
-            <label for="nom">Nom (mot-clé)</label>
-            <input id="nom" name="nom" type="search" placeholder="Votre nom (ou mot-clé)" autocomplete="off">
-        </div>
 
         <div class="field">
-            <label for="prenom">Prénom (mot-clé)</label>
-            <input id="prenom" name="prenom" type="search" placeholder="Votre prénom (ou mot-clé)" autocomplete="off">
+
+            <label for="nom">
+                Nom (mot-clé)
+            </label>
+
+            <input
+                id="nom"
+                name="nom"
+                type="search"
+                placeholder="Votre nom (ou mot-clé)"
+                value=""
+                autocomplete="off">
+
         </div>
+
+
+        <div class="field">
+
+            <label for="prenom">
+                Prénom (mot-clé)
+            </label>
+
+            <input
+                id="prenom"
+                name="prenom"
+                type="search"
+                placeholder="Votre prénom (ou mot-clé)"
+                value=""
+                autocomplete="off">
+
+        </div>
+
 
         <div class="field matricule">
-            <label for="matricule">Numéro matricule</label>
-            <input id="matricule" name="matricule" type="search" placeholder="Ex : 278.g.tnr.30 (optionnel)" autocomplete="off">
+
+            <label for="matricule">
+                Numéro matricule
+            </label>
+
+            <input
+                id="matricule"
+                name="matricule"
+                type="search"
+                placeholder="Ex : 278.g.tnr.30 (optionnel)"
+                value=""
+                autocomplete="off">
+
         </div>
 
-        <button class="submit" type="submit">Valider la recherche</button>
+
+        <button class="submit" type="submit">
+
+            Valider la recherche
+
+        </button>
+
     </form>
 
-    <section class="results" aria-live="polite" aria-label="Disponibilité des résultats">
+
+    <!-- PANNEAU CENTRAL TYPE QLISTWIDGET -->
+
+    <section
+        class="results"
+        aria-live="polite"
+        aria-label="Disponibilité des résultats">
+
         <div class="unavailable-card" role="status">
-            <div class="notice-symbol" aria-hidden="true">i</div>
-            <p class="notice-kicker">INFORMATION OFFICIELLE</p>
+
+            <div class="notice-symbol" aria-hidden="true">
+                i
+            </div>
+
+            <p class="notice-kicker">
+
+                INFORMATION OFFICIELLE
+
+            </p>
+
             <h2 class="notice-title">
+
                 Résultat
-                <span>non disponible</span>
+
+                <span>
+                    non disponible
+                </span>
+
             </h2>
+
             <div class="notice-line"></div>
+
             <p class="notice-message">
+
                 Les résultats ne sont pas encore disponibles
                 à la consultation.
+
                 Merci de revenir ultérieurement pour obtenir
                 les informations mises à jour.
+
             </p>
-            <p class="notice-foot">SESSION 2026 · GESTION · ANKATSO</p>
+
+            <p class="notice-foot">
+
+                SESSION 2026 · GESTION · ANKATSO
+
+            </p>
+
         </div>
+
     </section>
+
 
     <footer class="site-footer">
         <span>Portail officiel :</span>
