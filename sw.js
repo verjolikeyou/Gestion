@@ -1,8 +1,11 @@
-const CACHE_NAME = 'gestion-ankatso-2026-v1';
+const CACHE_NAME = 'gestion-ankatso-2026-v2';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './manifest.json',
+  './launchericon-192x192.png',
+  './launchericon-512x512.png',
   './gestion.jpg',
   './google6de0069661b79218.html',
   './sitemap.xml',
