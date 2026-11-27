@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 VerjoResultAccess - Flask Android / PC
-Version : Résultat non disponible (avec intégration Google Search Console)
+Version : Résultat non disponible (avec intégration Google Search Console et PWA hors-ligne)
 
 Installation :
 python -m pip install flask
@@ -51,6 +51,7 @@ MANIFEST_JSON_FALLBACK = r'''{
   "orientation": "any",
   "background_color": "#053c29",
   "theme_color": "#c8ac58",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "launchericon-192x192.png",
@@ -74,9 +75,9 @@ MANIFEST_JSON_FALLBACK = r'''{
 }
 '''
 
-SW_JS_FALLBACK = r'''const CACHE_NAME = 'gestion-ankatso-2026-v3';
+SW_JS_FALLBACK = r'''var CACHE_NAME = 'gestion-ankatso-2026-v5';
 
-const PRECACHE_ASSETS = [
+var PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
@@ -88,157 +89,236 @@ const PRECACHE_ASSETS = [
   './robots.txt',
 ];
 
-const FOOTER_LINK_RE = /<footer\s+class=["']site-footer["'][\s\S]*?<\/footer>/i;
+var FOOTER_LINK_RE = /<footer\s+class=["']site-footer["'][\s\S]*?<\/footer>/i;
 
-async function sanitizeHtmlResponse(response) {
-  const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('text/html')) {
-    return response;
+function isHtmlResponse(response) {
+  if (!response || !response.headers) {
+    return false;
+  }
+  var contentType = response.headers.get('content-type') || '';
+  return contentType.indexOf('text/html') !== -1;
+}
+
+function cloneHeadersWithoutLength(headers) {
+  if (typeof Headers !== 'function' || !headers) {
+    return { 'Content-Type': 'text/html; charset=utf-8' };
+  }
+  var next = new Headers(headers);
+  if (typeof next.delete === 'function') {
+    next.delete('content-length');
+  }
+  return next;
+}
+
+function sanitizeHtmlResponse(response) {
+  if (!isHtmlResponse(response)) {
+    return Promise.resolve(response);
   }
 
-  const html = await response.text();
-  if (!FOOTER_LINK_RE.test(html)) {
-    return new Response(html, {
+  return response.text().then(function (html) {
+    var cleanedHtml = FOOTER_LINK_RE.test(html)
+      ? html.replace(FOOTER_LINK_RE, '')
+      : html;
+
+    return new Response(cleanedHtml, {
       status: response.status,
       statusText: response.statusText,
-      headers: response.headers,
+      headers: cloneHeadersWithoutLength(response.headers),
     });
-  }
-
-  const cleanedHtml = html.replace(FOOTER_LINK_RE, '');
-  const headers = new Headers(response.headers);
-  headers.delete('content-length');
-
-  return new Response(cleanedHtml, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
   });
 }
 
-async function fetchWithTimeout(request, timeoutMs = 4000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(request, { signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
+function fetchWithTimeout(request, timeoutMs) {
+  var limit = timeoutMs || 4000;
 
-async function cacheAssetSafely(cache, assetUrl) {
-  try {
-    const request = new Request(assetUrl, { cache: 'reload' });
-    const response = await fetchWithTimeout(request, 8000);
-    if (response && response.ok && response.type !== 'opaque') {
-      const prepared = await sanitizeHtmlResponse(response);
-      await cache.put(request, prepared.clone());
-      if (assetUrl === './' || assetUrl === './index.html') {
-        await cache.put('./', prepared.clone());
-        await cache.put('./index.html', prepared.clone());
+  if (typeof AbortController === 'function') {
+    var controller = new AbortController();
+    var timer = setTimeout(function () {
+      try {
+        controller.abort();
+      } catch (e) {
+        // Ignorer sur anciens WebViews
       }
-    }
-  } catch {
-    // Asset optionnel absent ou hors ligne : on ignore sans bloquer l'installation
+    }, limit);
+
+    return fetch(request, { signal: controller.signal })
+      .then(function (res) {
+        clearTimeout(timer);
+        return res;
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        throw err;
+      });
+  }
+
+  return Promise.race([
+    fetch(request),
+    new Promise(function (_, reject) {
+      setTimeout(function () {
+        reject(new Error('timeout'));
+      }, limit);
+    }),
+  ]);
+}
+
+function buildReloadRequest(assetUrl) {
+  try {
+    return new Request(assetUrl, { cache: 'reload' });
+  } catch (e) {
+    return assetUrl;
   }
 }
 
-self.addEventListener('install', (event) => {
+function cacheAssetSafely(cache, assetUrl) {
+  var req = buildReloadRequest(assetUrl);
+
+  return fetchWithTimeout(req, 8000)
+    .then(function (response) {
+      if (!response || !response.ok || response.type === 'opaque') {
+        return null;
+      }
+      return sanitizeHtmlResponse(response).then(function (prepared) {
+        return cache.put(req, prepared);
+      });
+    })
+    .catch(function () {
+      return null;
+    });
+}
+
+function isNavigationRequest(request) {
+  if (request.mode === 'navigate') {
+    return true;
+  }
+  if (request.headers) {
+    var accept = request.headers.get('accept') || '';
+    if (accept.indexOf('text/html') !== -1) {
+      return true;
+    }
+  }
+  return false;
+}
+
+self.addEventListener('install', function (event) {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) =>
-        Promise.allSettled(
-          PRECACHE_ASSETS.map((assetUrl) => cacheAssetSafely(cache, assetUrl))
-        )
-      )
-      .then(() => self.skipWaiting())
+      .then(function (cache) {
+        return Promise.all(
+          PRECACHE_ASSETS.map(function (assetUrl) {
+            return cacheAssetSafely(cache, assetUrl);
+          })
+        );
+      })
+      .then(function () {
+        return self.skipWaiting();
+      })
   );
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches
       .keys()
-      .then((cacheNames) =>
-        Promise.all(
+      .then(function (cacheNames) {
+        return Promise.all(
           cacheNames
-            .filter((name) => name !== CACHE_NAME)
-            .map((name) => caches.delete(name))
-        )
-      )
-      .then(() => self.clients.claim())
+            .filter(function (name) {
+              return name !== CACHE_NAME;
+            })
+            .map(function (name) {
+              return caches.delete(name);
+            })
+        );
+      })
+      .then(function () {
+        return self.clients.claim();
+      })
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
+self.addEventListener('fetch', function (event) {
+  var request = event.request;
 
-  if (request.method !== 'GET') {
+  if (!request || request.method !== 'GET') {
     return;
   }
 
-  const requestUrl = new URL(request.url);
+  var requestUrl = new URL(request.url);
   if (requestUrl.origin !== self.location.origin) {
     return;
   }
 
-  if (requestUrl.pathname.endsWith('/sw.js')) {
+  if (requestUrl.pathname.slice(-6) === '/sw.js') {
     return;
   }
 
-  if (request.mode === 'navigate') {
+  if (isNavigationRequest(request)) {
     event.respondWith(
-      (async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cachedPage =
-          (await cache.match(request, { ignoreSearch: true })) ||
-          (await cache.match('./index.html')) ||
-          (await cache.match('./'));
-
-        if (cachedPage) {
-          return sanitizeHtmlResponse(cachedPage);
-        }
-
-        try {
-          const networkResponse = await fetchWithTimeout(request, 4000);
-          if (networkResponse && networkResponse.ok) {
-            const prepared = await sanitizeHtmlResponse(networkResponse);
-            await cache.put('./', prepared.clone());
-            await cache.put('./index.html', prepared.clone());
-            return prepared;
-          }
-          return networkResponse;
-        } catch {
-          return (
-            (await cache.match('./index.html')) ||
-            (await cache.match('./')) ||
-            Response.error()
-          );
-        }
-      })()
+      caches.open(CACHE_NAME).then(function (cache) {
+        return cache
+          .match(request, { ignoreSearch: true })
+          .then(function (matched) {
+            return matched || cache.match('./index.html');
+          })
+          .then(function (matched) {
+            return matched || cache.match('./');
+          })
+          .then(function (cachedPage) {
+            if (cachedPage) {
+              return sanitizeHtmlResponse(cachedPage);
+            }
+            return fetchWithTimeout(request, 4000)
+              .then(function (networkResponse) {
+                if (networkResponse && networkResponse.ok) {
+                  return sanitizeHtmlResponse(networkResponse).then(function (prepared) {
+                    return Promise.all([
+                      cache.put('./', prepared.clone()),
+                      cache.put('./index.html', prepared.clone()),
+                    ]).then(function () {
+                      return prepared;
+                    });
+                  });
+                }
+                return networkResponse;
+              })
+              .catch(function () {
+                return cache.match('./index.html').then(function (fallback) {
+                  return (
+                    fallback ||
+                    cache.match('./') ||
+                    new Response('Hors ligne', {
+                      status: 503,
+                      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+                    })
+                  );
+                });
+              });
+          });
+      })
     );
     return;
   }
 
   event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cachedAsset = await cache.match(request, { ignoreSearch: true });
-      if (cachedAsset) {
-        return cachedAsset;
-      }
-
-      try {
-        const networkResponse = await fetchWithTimeout(request, 4000);
-        if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
-          await cache.put(request, networkResponse.clone());
+    caches.open(CACHE_NAME).then(function (cache) {
+      return cache.match(request, { ignoreSearch: true }).then(function (cachedAsset) {
+        if (cachedAsset) {
+          return cachedAsset;
         }
-        return networkResponse;
-      } catch {
-        return Response.error();
-      }
-    })()
+        return fetchWithTimeout(request, 4000)
+          .then(function (networkResponse) {
+            if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+              cache.put(request, networkResponse.clone());
+            }
+            return networkResponse;
+          })
+          .catch(function () {
+            return new Response('', { status: 404 });
+          });
+      });
+    })
   );
 });
 '''
@@ -297,12 +377,15 @@ PAGE = r'''<!doctype html>
 
         body {
             margin: 0;
+            padding: 16px;
             padding: clamp(10px, 2.5vw, 22px);
+            padding-bottom: 18px;
             padding-bottom: max(18px, env(safe-area-inset-bottom));
             width: 100%;
             min-height: 100vh;
             overflow-x: hidden;
             background: #f8fafc;
+            color: #0f172a;
             color: var(--ink);
             font-family: Arial, Helvetica, sans-serif;
         }
@@ -313,7 +396,7 @@ PAGE = r'''<!doctype html>
             margin: 0 auto;
         }
 
-        /* BOUTON AGRANDIR */
+        /* BOUTON AGRANDIR & INSTALLER */
 
         .topbar {
             display: flex;
@@ -321,6 +404,26 @@ PAGE = r'''<!doctype html>
             align-items: center;
             min-height: 30px;
             margin-bottom: 7px;
+        }
+
+        .install-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            min-height: 34px;
+            margin-right: 8px;
+            padding: 6px 12px;
+            border: 1px solid #053c29;
+            border-radius: 7px;
+            background: #053c29;
+            color: #fbd273;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .install-btn.is-visible {
+            display: inline-flex;
         }
 
         .expand {
@@ -343,15 +446,16 @@ PAGE = r'''<!doctype html>
         .header {
             display: flex;
             align-items: center;
-            gap: 12px;
             width: 100%;
             min-width: 0;
+            padding: 16px;
             padding: clamp(12px, 2.5vw, 22px);
             border-radius: 10px;
+            background: #2563eb;
             background: linear-gradient(
                 100deg,
-                var(--blue),
-                var(--blue2)
+                #2563eb,
+                #1d4ed8
             );
             color: white;
         }
@@ -360,14 +464,20 @@ PAGE = r'''<!doctype html>
             flex: 1;
             min-width: 0;
             margin: 0;
+            font-size: 20px;
             font-size: clamp(17px, 2.4vw, 25px);
             line-height: 1.3;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
             overflow-wrap: anywhere;
         }
 
         .logo {
+            width: 72px;
+            height: 60px;
             width: clamp(48px, 10vw, 100px);
             height: clamp(42px, 8vw, 80px);
+            margin-left: 12px;
             flex: 0 0 auto;
             object-fit: contain;
             border: 1px solid #cbd5e1;
@@ -379,10 +489,13 @@ PAGE = r'''<!doctype html>
 
         .intro {
             margin-top: 14px;
+            padding: 16px;
             padding: clamp(12px, 2.5vw, 20px);
             border: 1px solid #cbd5e1;
             border-radius: 9px;
             background: white;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
             overflow-wrap: anywhere;
         }
 
@@ -397,12 +510,14 @@ PAGE = r'''<!doctype html>
 
         .intro h2 {
             margin: 12px 0 6px;
+            font-size: 20px;
             font-size: clamp(18px, 2.2vw, 23px);
             line-height: 1.3;
         }
 
         .intro p {
             margin: 0 0 10px;
+            color: #475569;
             color: var(--muted);
             line-height: 1.5;
         }
@@ -419,6 +534,7 @@ PAGE = r'''<!doctype html>
         }
 
         .intro li strong {
+            color: #2563eb;
             color: var(--blue);
         }
 
@@ -430,7 +546,7 @@ PAGE = r'''<!doctype html>
                 minmax(160px, 1fr)
                 minmax(180px, 2fr)
                 minmax(180px, 2fr);
-
+            grid-gap: 10px;
             gap: 10px;
             margin-top: 16px;
         }
@@ -439,10 +555,10 @@ PAGE = r'''<!doctype html>
             min-width: 0;
             display: flex;
             flex-direction: column;
-            gap: 5px;
         }
 
         .field label {
+            margin-bottom: 5px;
             font-weight: 600;
             font-size: 14px;
             color: #334155;
@@ -463,7 +579,7 @@ PAGE = r'''<!doctype html>
 
         input:focus, select:focus {
             outline: 3px solid #bfdbfe;
-            border-color: var(--blue);
+            border-color: #2563eb;
         }
 
         .matricule {
@@ -478,6 +594,7 @@ PAGE = r'''<!doctype html>
             border-radius: 7px;
             background: #dc2626;
             color: white;
+            font-size: 18px;
             font-size: clamp(17px, 2vw, 21px);
             font-weight: bold;
             cursor: pointer;
@@ -492,9 +609,11 @@ PAGE = r'''<!doctype html>
 
         .results {
             margin-top: 18px;
+            padding: 16px;
             padding: clamp(12px, 3vw, 24px);
 
             width: 100%;
+            min-height: 280px;
             min-height: clamp(250px, 38vh, 380px);
 
             display: flex;
@@ -505,6 +624,7 @@ PAGE = r'''<!doctype html>
             border: 2px solid #334155;
             border-radius: 12px;
 
+            background: #e2e8f0;
             background: linear-gradient(
                 145deg,
                 #f1f5f9,
@@ -521,6 +641,7 @@ PAGE = r'''<!doctype html>
             max-width: 700px;
 
             margin: auto;
+            padding: 24px;
             padding: clamp(20px, 4vw, 36px);
 
             border: 1px solid #dbeafe;
@@ -559,6 +680,7 @@ PAGE = r'''<!doctype html>
 
             color: #64748b;
 
+            font-size: 12px;
             font-size: clamp(11px, 2vw, 13px);
             font-weight: 800;
             letter-spacing: 0.22em;
@@ -574,6 +696,7 @@ PAGE = r'''<!doctype html>
 
             font-family: Georgia, "Times New Roman", serif;
 
+            font-size: 32px;
             font-size: clamp(25px, 5vw, 43px);
 
             font-weight: 700;
@@ -581,6 +704,8 @@ PAGE = r'''<!doctype html>
 
             letter-spacing: 0.01em;
 
+            word-wrap: break-word;
+            overflow-wrap: break-word;
             overflow-wrap: anywhere;
         }
 
@@ -600,6 +725,7 @@ PAGE = r'''<!doctype html>
 
             border-radius: 10px;
 
+            background: #2563eb;
             background: linear-gradient(
                 90deg,
                 #93c5fd,
@@ -614,9 +740,12 @@ PAGE = r'''<!doctype html>
 
             color: #475569;
 
+            font-size: 15px;
             font-size: clamp(14px, 2.2vw, 17px);
             line-height: 1.7;
 
+            word-wrap: break-word;
+            overflow-wrap: break-word;
             overflow-wrap: anywhere;
         }
 
@@ -632,30 +761,13 @@ PAGE = r'''<!doctype html>
             text-transform: uppercase;
         }
 
-        .site-footer {
-            margin-top: 16px;
-            padding: 10px 4px 4px;
-            text-align: center;
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        .site-footer a {
-            color: var(--blue);
-            font-weight: 600;
-            text-decoration: none;
-        }
-
-        .site-footer a:hover {
-            text-decoration: underline;
-        }
-
-        /* RESPONSIVE ANDROID */
+        /* RESPONSIVE ANDROID (TOUTES VERSIONS) */
 
         @media (max-width: 650px) {
 
             body {
                 padding: 10px;
+                padding-bottom: 16px;
                 padding-bottom: max(
                     16px,
                     env(safe-area-inset-bottom)
@@ -663,16 +775,21 @@ PAGE = r'''<!doctype html>
             }
 
             .header {
-                gap: 8px;
                 padding: 12px;
             }
 
             .header h1 {
+                font-size: 18px;
                 font-size: clamp(16px, 4.5vw, 20px);
+            }
+
+            .logo {
+                margin-left: 8px;
             }
 
             .search-form {
                 grid-template-columns: minmax(0, 1fr);
+                grid-gap: 9px;
                 gap: 9px;
             }
 
@@ -739,20 +856,101 @@ PAGE = r'''<!doctype html>
 
     <script>
 
+        var deferredInstallPrompt = null;
+
+        function isStandaloneMode() {
+            if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
+                return true;
+            }
+            if (window.navigator && window.navigator.standalone === true) {
+                return true;
+            }
+            if (document.referrer && document.referrer.indexOf("android-app://") === 0) {
+                return true;
+            }
+            return false;
+        }
+
         function toggleFullscreen() {
+            var docEl = document.documentElement;
+            var isFull =
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.mozFullScreenElement ||
+                document.msFullscreenElement;
 
-            if (!document.fullscreenElement) {
+            if (!isFull) {
+                var reqFn =
+                    docEl.requestFullscreen ||
+                    docEl.webkitRequestFullscreen ||
+                    docEl.mozRequestFullScreen ||
+                    docEl.msRequestFullscreen;
 
-                document.documentElement
-                    .requestFullscreen?.()
-                    .catch(() => {});
-
+                if (reqFn) {
+                    try {
+                        var promise = reqFn.call(docEl);
+                        if (promise && typeof promise.catch === "function") {
+                            promise.catch(function () {});
+                        }
+                    } catch (e) {
+                        // Ignorer
+                    }
+                }
             } else {
+                var exitFn =
+                    document.exitFullscreen ||
+                    document.webkitExitFullscreen ||
+                    document.mozCancelFullScreen ||
+                    document.msExitFullscreen;
 
-                document.exitFullscreen?.();
-
+                if (exitFn) {
+                    try {
+                        exitFn.call(document);
+                    } catch (e) {
+                        // Ignorer
+                    }
+                }
             }
         }
+
+        function installPwaApp() {
+            if (!deferredInstallPrompt) {
+                return;
+            }
+            try {
+                deferredInstallPrompt.prompt();
+                if (deferredInstallPrompt.userChoice) {
+                    deferredInstallPrompt.userChoice.then(function () {
+                        deferredInstallPrompt = null;
+                        var btn = document.getElementById("installBtn");
+                        if (btn) {
+                            btn.classList.remove("is-visible");
+                        }
+                    }).catch(function () {});
+                }
+            } catch (e) {
+                // Ignorer
+            }
+        }
+
+        window.addEventListener("beforeinstallprompt", function (e) {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            if (!isStandaloneMode()) {
+                var btn = document.getElementById("installBtn");
+                if (btn) {
+                    btn.classList.add("is-visible");
+                }
+            }
+        });
+
+        window.addEventListener("appinstalled", function () {
+            deferredInstallPrompt = null;
+            var btn = document.getElementById("installBtn");
+            if (btn) {
+                btn.classList.remove("is-visible");
+            }
+        });
 
         if (
             "serviceWorker" in navigator &&
@@ -760,10 +958,14 @@ PAGE = r'''<!doctype html>
              location.hostname === "localhost" ||
              location.hostname === "127.0.0.1")
         ) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker
-                    .register("./sw.js", { scope: "./" })
-                    .catch(() => {});
+            window.addEventListener("load", function () {
+                try {
+                    navigator.serviceWorker
+                        .register("./sw.js", { scope: "./" })
+                        .catch(function () {});
+                } catch (e) {
+                    // Ignorer
+                }
             });
         }
 
@@ -775,9 +977,20 @@ PAGE = r'''<!doctype html>
 
 <div class="page">
 
-    <!-- AGRANDISSEMENT PC -->
+    <!-- AGRANDISSEMENT PC & INSTALLATION -->
 
     <div class="topbar">
+
+        <button
+            id="installBtn"
+            class="install-btn"
+            type="button"
+            onclick="installPwaApp()"
+            aria-label="Installer l'application">
+
+            Installer l'app
+
+        </button>
 
         <button
             class="expand"
