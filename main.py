@@ -38,11 +38,50 @@ SITEMAP_XML = f'''<?xml version="1.0" encoding="UTF-8"?>
 </urlset>
 '''
 
-SW_JS_FALLBACK = r'''const CACHE_NAME = 'gestion-ankatso-2026-v1';
+MANIFEST_JSON_FALLBACK = r'''{
+  "id": "/Gestion/",
+  "name": "Résultat Gestion Ankatso 2026",
+  "short_name": "Gestion",
+  "description": "Résultat test d'accès en Gestion en 2026 — Ankatso.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/Gestion/",
+  "scope": "/Gestion/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#053c29",
+  "theme_color": "#c8ac58",
+  "icons": [
+    {
+      "src": "launchericon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "launchericon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "launchericon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
+'''
+
+SW_JS_FALLBACK = r'''const CACHE_NAME = 'gestion-ankatso-2026-v2';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './manifest.json',
+  './launchericon-192x192.png',
+  './launchericon-512x512.png',
   './gestion.jpg',
   './google6de0069661b79218.html',
   './sitemap.xml',
@@ -155,13 +194,20 @@ PAGE = r'''<!doctype html>
     <meta name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-    <meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="#053c29">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Gestion">
     <meta name="description"
           content="Consultation des résultats du test d'accès en 1ère année Gestion Ankatso — Session 2026.">
     <meta name="robots" content="index, follow">
     <meta name="google-site-verification" content="{{ google_verification_token }}">
 
     <link rel="canonical" href="{{ site_url }}">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./launchericon-192x192.png">
+    <link rel="apple-touch-icon" href="./launchericon-192x192.png">
 
     <meta property="og:type" content="website">
     <meta property="og:title" content="Résultat test d'accès en Gestion Ankatso en 2026">
@@ -925,6 +971,49 @@ def logo():
     return send_from_directory(
         str(BASE_DIR),
         "gestion.jpg"
+    )
+
+
+# ICONES PWA (PNG CONSERVES)
+@app.route("/launchericon-192x192.png")
+@app.route("/Gestion/launchericon-192x192.png")
+def launcher_icon_192():
+
+    return send_from_directory(
+        str(BASE_DIR),
+        "launchericon-192x192.png",
+        mimetype="image/png"
+    )
+
+
+@app.route("/launchericon-512x512.png")
+@app.route("/Gestion/launchericon-512x512.png")
+def launcher_icon_512():
+
+    return send_from_directory(
+        str(BASE_DIR),
+        "launchericon-512x512.png",
+        mimetype="image/png"
+    )
+
+
+# MANIFEST PWA
+@app.route("/manifest.json")
+@app.route("/Gestion/manifest.json")
+def manifest():
+
+    manifest_path = BASE_DIR / "manifest.json"
+
+    if manifest_path.is_file():
+        return send_from_directory(
+            str(BASE_DIR),
+            "manifest.json",
+            mimetype="application/manifest+json; charset=utf-8"
+        )
+
+    return Response(
+        MANIFEST_JSON_FALLBACK,
+        mimetype="application/manifest+json; charset=utf-8"
     )
 
 
