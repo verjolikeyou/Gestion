@@ -1,6 +1,6 @@
-const CACHE_NAME = 'gestion-ankatso-2026-v3';
+var CACHE_NAME = 'gestion-ankatso-2026-v5';
 
-const PRECACHE_ASSETS = [
+var PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
@@ -12,157 +12,237 @@ const PRECACHE_ASSETS = [
   './robots.txt',
 ];
 
-const FOOTER_LINK_RE = /<footer\s+class=["']site-footer["'][\s\S]*?<\/footer>/i;
+var FOOTER_LINK_RE = /<footer\s+class=["']site-footer["'][\s\S]*?<\/footer>/i;
 
-async function sanitizeHtmlResponse(response) {
-  const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('text/html')) {
-    return response;
+function isHtmlResponse(response) {
+  if (!response || !response.headers) {
+    return false;
+  }
+  var contentType = response.headers.get('content-type') || '';
+  return contentType.indexOf('text/html') !== -1;
+}
+
+function cloneHeadersWithoutLength(headers) {
+  if (typeof Headers !== 'function' || !headers) {
+    return { 'Content-Type': 'text/html; charset=utf-8' };
+  }
+  var next = new Headers(headers);
+  if (typeof next.delete === 'function') {
+    next.delete('content-length');
+  }
+  return next;
+}
+
+function sanitizeHtmlResponse(response) {
+  if (!isHtmlResponse(response)) {
+    return Promise.resolve(response);
   }
 
-  const html = await response.text();
-  if (!FOOTER_LINK_RE.test(html)) {
-    return new Response(html, {
+  return response.text().then(function (html) {
+    var cleanedHtml = FOOTER_LINK_RE.test(html)
+      ? html.replace(FOOTER_LINK_RE, '')
+      : html;
+
+    return new Response(cleanedHtml, {
       status: response.status,
       statusText: response.statusText,
-      headers: response.headers,
+      headers: cloneHeadersWithoutLength(response.headers),
     });
-  }
-
-  const cleanedHtml = html.replace(FOOTER_LINK_RE, '');
-  const headers = new Headers(response.headers);
-  headers.delete('content-length');
-
-  return new Response(cleanedHtml, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
   });
 }
 
-async function fetchWithTimeout(request, timeoutMs = 4000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(request, { signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
+function fetchWithTimeout(request, timeoutMs) {
+  var limit = timeoutMs || 4000;
 
-async function cacheAssetSafely(cache, assetUrl) {
-  try {
-    const request = new Request(assetUrl, { cache: 'reload' });
-    const response = await fetchWithTimeout(request, 8000);
-    if (response && response.ok && response.type !== 'opaque') {
-      const prepared = await sanitizeHtmlResponse(response);
-      await cache.put(request, prepared.clone());
-      if (assetUrl === './' || assetUrl === './index.html') {
-        await cache.put('./', prepared.clone());
-        await cache.put('./index.html', prepared.clone());
+  if (typeof AbortController === 'function') {
+    var controller = new AbortController();
+    var timer = setTimeout(function () {
+      try {
+        controller.abort();
+      } catch (e) {
+        // Ignorer sur anciens WebViews
       }
-    }
-  } catch {
-    // Asset optionnel absent ou hors ligne : on ignore sans bloquer l'installation
+    }, limit);
+
+    return fetch(request, { signal: controller.signal })
+      .then(function (res) {
+        clearTimeout(timer);
+        return res;
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        throw err;
+      });
+  }
+
+  return Promise.race([
+    fetch(request),
+    new Promise(function (_, reject) {
+      setTimeout(function () {
+        reject(new Error('timeout'));
+      }, limit);
+    }),
+  ]);
+}
+
+function buildReloadRequest(assetUrl) {
+  try {
+    return new Request(assetUrl, { cache: 'reload' });
+  } catch (e) {
+    return assetUrl;
   }
 }
 
-self.addEventListener('install', (event) => {
+function cacheAssetSafely(cache, assetUrl) {
+  var req = buildReloadRequest(assetUrl);
+
+  return fetchWithTimeout(req, 8000)
+    .then(function (response) {
+      if (!response || !response.ok || response.type === 'opaque') {
+        return null;
+      }
+      return sanitizeHtmlResponse(response).then(function (prepared) {
+        return cache.put(req, prepared);
+      });
+    })
+    .catch(function () {
+      // Asset optionnel absent ou hors ligne : ne jamais bloquer l'installation
+      return null;
+    });
+}
+
+function isNavigationRequest(request) {
+  if (request.mode === 'navigate') {
+    return true;
+  }
+  if (request.headers) {
+    var accept = request.headers.get('accept') || '';
+    if (accept.indexOf('text/html') !== -1) {
+      return true;
+    }
+  }
+  return false;
+}
+
+self.addEventListener('install', function (event) {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) =>
-        Promise.allSettled(
-          PRECACHE_ASSETS.map((assetUrl) => cacheAssetSafely(cache, assetUrl))
-        )
-      )
-      .then(() => self.skipWaiting())
+      .then(function (cache) {
+        return Promise.all(
+          PRECACHE_ASSETS.map(function (assetUrl) {
+            return cacheAssetSafely(cache, assetUrl);
+          })
+        );
+      })
+      .then(function () {
+        return self.skipWaiting();
+      })
   );
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches
       .keys()
-      .then((cacheNames) =>
-        Promise.all(
+      .then(function (cacheNames) {
+        return Promise.all(
           cacheNames
-            .filter((name) => name !== CACHE_NAME)
-            .map((name) => caches.delete(name))
-        )
-      )
-      .then(() => self.clients.claim())
+            .filter(function (name) {
+              return name !== CACHE_NAME;
+            })
+            .map(function (name) {
+              return caches.delete(name);
+            })
+        );
+      })
+      .then(function () {
+        return self.clients.claim();
+      })
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
+self.addEventListener('fetch', function (event) {
+  var request = event.request;
 
-  if (request.method !== 'GET') {
+  if (!request || request.method !== 'GET') {
     return;
   }
 
-  const requestUrl = new URL(request.url);
+  var requestUrl = new URL(request.url);
   if (requestUrl.origin !== self.location.origin) {
     return;
   }
 
-  if (requestUrl.pathname.endsWith('/sw.js')) {
+  if (requestUrl.pathname.slice(-6) === '/sw.js') {
     return;
   }
 
-  // Mode 100% hors-ligne (Cache-First) : aucune consommation réseau après mise en cache
-  if (request.mode === 'navigate') {
+  // Mode 100% hors-ligne (Cache-First) compatible Android 5+ jusqu'aux dernières versions
+  if (isNavigationRequest(request)) {
     event.respondWith(
-      (async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cachedPage =
-          (await cache.match(request, { ignoreSearch: true })) ||
-          (await cache.match('./index.html')) ||
-          (await cache.match('./'));
-
-        if (cachedPage) {
-          return sanitizeHtmlResponse(cachedPage);
-        }
-
-        try {
-          const networkResponse = await fetchWithTimeout(request, 4000);
-          if (networkResponse && networkResponse.ok) {
-            const prepared = await sanitizeHtmlResponse(networkResponse);
-            await cache.put('./', prepared.clone());
-            await cache.put('./index.html', prepared.clone());
-            return prepared;
-          }
-          return networkResponse;
-        } catch {
-          return (
-            (await cache.match('./index.html')) ||
-            (await cache.match('./')) ||
-            Response.error()
-          );
-        }
-      })()
+      caches.open(CACHE_NAME).then(function (cache) {
+        return cache
+          .match(request, { ignoreSearch: true })
+          .then(function (matched) {
+            return matched || cache.match('./index.html');
+          })
+          .then(function (matched) {
+            return matched || cache.match('./');
+          })
+          .then(function (cachedPage) {
+            if (cachedPage) {
+              return sanitizeHtmlResponse(cachedPage);
+            }
+            return fetchWithTimeout(request, 4000)
+              .then(function (networkResponse) {
+                if (networkResponse && networkResponse.ok) {
+                  return sanitizeHtmlResponse(networkResponse).then(function (prepared) {
+                    return Promise.all([
+                      cache.put('./', prepared.clone()),
+                      cache.put('./index.html', prepared.clone()),
+                    ]).then(function () {
+                      return prepared;
+                    });
+                  });
+                }
+                return networkResponse;
+              })
+              .catch(function () {
+                return cache.match('./index.html').then(function (fallback) {
+                  return (
+                    fallback ||
+                    cache.match('./') ||
+                    new Response('Hors ligne', {
+                      status: 503,
+                      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+                    })
+                  );
+                });
+              });
+          });
+      })
     );
     return;
   }
 
   event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cachedAsset = await cache.match(request, { ignoreSearch: true });
-      if (cachedAsset) {
-        return cachedAsset;
-      }
-
-      try {
-        const networkResponse = await fetchWithTimeout(request, 4000);
-        if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
-          await cache.put(request, networkResponse.clone());
+    caches.open(CACHE_NAME).then(function (cache) {
+      return cache.match(request, { ignoreSearch: true }).then(function (cachedAsset) {
+        if (cachedAsset) {
+          return cachedAsset;
         }
-        return networkResponse;
-      } catch {
-        return Response.error();
-      }
-    })()
+        return fetchWithTimeout(request, 4000)
+          .then(function (networkResponse) {
+            if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+              cache.put(request, networkResponse.clone());
+            }
+            return networkResponse;
+          })
+          .catch(function () {
+            return new Response('', { status: 404 });
+          });
+      });
+    })
   );
 });
