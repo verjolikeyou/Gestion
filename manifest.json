@@ -1,16 +1,26 @@
 {
-  "name": "Gestion",
+  "id": "/Gestion/",
+  "name": "Résultat Gestion Ankatso 2026",
   "short_name": "Gestion",
   "description": "Résultat test d'accès en Gestion en 2026 — Ankatso.",
+  "lang": "fr",
+  "dir": "ltr",
   "start_url": "/Gestion/",
   "scope": "/Gestion/",
   "display": "standalone",
-  "background_color": "#0b3b24",
-  "theme_color": "#c9b047",
+  "orientation": "any",
+  "background_color": "#053c29",
+  "theme_color": "#c8ac58",
   "icons": [
     {
       "src": "launchericon-192x192.png",
       "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "launchericon-512x512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
